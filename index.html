@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lamborghini Racing</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101820;color:white;font-family:Arial;text-align:center}
+h2{margin:10px}
+canvas{display:block;width:100%;height:65vh;background:#438b48;touch-action:none}
+.controls{display:flex;justify-content:center;gap:30px;padding:14px}
+button{background:#f0b323;color:#111;border:0;border-radius:14px;padding:17px 28px;font-size:22px;font-weight:bold}
+#score{font-size:20px;margin:8px}
+</style>
+</head>
+<body>
+<h2>🏎️ LAMBORGHINI RACING</h2>
+<div id="score">Score: 0</div>
+<canvas id="game"></canvas>
+<div class="controls">
+<button id="left">⬅ LEFT</button>
+<button id="right">RIGHT ➡</button>
+</div>
+<button onclick="startGame()">START GAME</button>
+<script>
+const c=document.getElementById("game");
+const ctx=c.getContext("2d");
+let W,H,player=0,traffic=[],score=0,speed=5,playing=false,last=0;
+function resize(){
+ const r=c.getBoundingClientRect();
+ W=c.width=r.width*devicePixelRatio;
+ H=c.height=r.height*devicePixelRatio;
+}
+window.addEventListener("resize",resize);resize();
+function road(t){
+ return W/2+(t-.5)*W*.35;
+}
+function drawCar(x,y,w,h,color){
+ ctx.fillStyle=color;
+ ctx.beginPath();
+ ctx.moveTo(x-w*.5,y);
+ ctx.lineTo(x-w*.4,y-h*.65);
+ ctx.lineTo(x-w*.28,y-h);
+ ctx.lineTo(x+w*.28,y-h);
+ ctx.lineTo(x+w*.4,y-h*.65);
+ ctx.lineTo(x+w*.5,y);
+ ctx.closePath();ctx.fill();
+ ctx.fillStyle="#bdeaff";
+ ctx.fillRect(x-w*.27,y-h*.78,w*.54,h*.22);
+ ctx.fillStyle="#111";
+ ctx.fillRect(x-w*.48,y-h*.25,w*.13,h*.25);
+ ctx.fillRect(x+w*.35,y-h*.25,w*.13,h*.25);
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ ctx.fillStyle="#388b46";ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="#777";ctx.beginPath();
+ ctx.moveTo(W*.35,0);ctx.lineTo(W*.65,0);
+ ctx.lineTo(W*.95,H);ctx.lineTo(W*.05,H);ctx.fill();
+ ctx.strokeStyle="white";ctx.lineWidth=4;
+ ctx.setLineDash([30,30]);
+ for(let x of [.43,.57]){
+  ctx.beginPath();ctx.moveTo(W*x,0);ctx.lineTo(W*(.5+(x-.5)*3),H);ctx.stroke();
+ }
+ ctx.setLineDash([]);
+ ctx.fillStyle="#f5d32f";
+ ctx.fillRect(W*.34,0,W*.012,H);
+ ctx.fillRect(W*.648,0,W*.012,H);
+ for(let a of traffic){
+  let y=a.p*H;
+  let x=W/2+a.lane*W*.25*a.p;
+  drawCar(x,y, W*(.035+.07*a.p),H*(.07+.11*a.p),"#e43c32");
+ }
+ drawCar(W/2+player*W*.25,H*.88,W*.13,H*.18,"#ffcc00");
+}
+function startGame(){
+ score=0;speed=5;player=0;traffic=[];playing=true;
+ last=0;requestAnimationFrame(loop);
+}
+function loop(time){
+ if(!playing)return;
+ let dt=Math.min((time-last)/16||1,2);last=time;
+ score+=dt;speed=Math.min(11,5+score/800);
+ if(Math.random()<.025*dt){
+  traffic.push({p:0,lane:(Math.random()-.5)*1.6});
+ }
+ traffic.forEach(a=>a.p+=.009*speed*dt);
+ traffic=traffic.filter(a=>a.p<1.1);
+ for(let a of traffic){
+  if(a.p>.77&&a.p<.96&&Math.abs(a.lane-player)<.42){
+   playing=false;alert("Game Over! Score: "+Math.floor(score));
+   return;
+  }
+ }
+ document.getElementById("score").textContent="Score: "+Math.floor(score);
+ draw();requestAnimationFrame(loop);
+}
+function move(v){if(playing)player=Math.max(-1.2,Math.min(1.2,player+v));}
+document.getElementById("left").onpointerdown=()=>move(-.25);
+document.getElementById("right").onpointerdown=()=>move(.25);
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowLeft")move(-.12);
+ if(e.key==="ArrowRight")move(.12);
+});
+draw();
+</script>
+</body>
+</html>
